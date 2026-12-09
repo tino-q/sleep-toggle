@@ -2,6 +2,8 @@
 
 A tiny macOS menu bar app to switch between **sleep allowed** and **sleep blocked** (always on) with one click.
 
+![Sleep Toggle menu in the macOS menu bar](docs/screenshot.png)
+
 It runs `pmset -a disablesleep`, so it blocks sleep even when the lid is closed. One Swift file, no dependencies.
 
 - Coffee cup icon: sleep blocked (`pmset -a disablesleep 1`).
