@@ -16,57 +16,60 @@ The app reads the real setting every five seconds and when you open its menu, so
 **Sleep allowed** means only that this setting allows sleep. Other apps can still prevent sleep.
 Force Quit, a crash or a forced shutdown cannot run the quit action, so sleep can stay blocked. Check with `pmset -g | grep SleepDisabled`.
 
-## Requirements
+## Download
 
-- macOS 13 or later.
-- Apple command line tools with Swift (`xcode-select --install`).
+1. Download `Sleep-Toggle.zip` from the [latest release](https://github.com/tino-q/sleep-toggle/releases/latest) and unzip it.
+2. Move **Sleep Toggle.app** to your Applications folder.
+3. Open it. The app is not notarized by Apple, so macOS blocks it the first time:
+   - Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Sleep Toggle message. Then open the app again.
+   - Or run this once in Terminal: `xattr -dr com.apple.quarantine "/Applications/Sleep Toggle.app"`
+4. The first time you switch the mode, the app asks for your administrator password once. It adds a rule in `/etc/sudoers.d/sleep-toggle` that lets your user run only `pmset -a disablesleep 0` and `pmset -a disablesleep 1` without a password.
 
-## Install
+Works on macOS 13 or later, on Apple Silicon and Intel Macs.
 
-1. Build the app:
+### Open at login
 
-   ```sh
-   sh build.sh
-   ```
+Add the app in **System Settings → General → Login Items**.
 
-   This creates `Sleep Toggle.app` in this folder, signed for local use.
+## Build from source
 
-2. Allow the two `pmset` commands without a password. `pmset` needs root, and the app uses `sudo -n`. The rule permits only these two exact commands for your user:
+Requires Apple command line tools with Swift (`xcode-select --install`).
 
-   ```sh
-   sed "s/YOUR_USER/$(id -un)/" sleep-toggle.sudoers > /tmp/sleep-toggle.sudoers
-   sudo visudo -cf /tmp/sleep-toggle.sudoers &&
-   sudo install -m 0440 -o root -g wheel /tmp/sleep-toggle.sudoers /etc/sudoers.d/sleep-toggle
-   rm /tmp/sleep-toggle.sudoers
-   ```
+```sh
+sh build.sh
+open "Sleep Toggle.app"
+```
 
-   Any process that runs as your user can use this permission, but only for these two commands. To remove it, delete `/etc/sudoers.d/sleep-toggle`.
+`build.sh` creates a universal app in this folder, signed for local use.
 
-3. Open the app:
+### Manual setup (optional)
 
-   ```sh
-   open "Sleep Toggle.app"
-   ```
+The app sets up the sudoers rule itself. To do it by hand instead:
 
-4. Optional: open it at login:
+```sh
+sed "s/YOUR_USER/$(id -un)/" sleep-toggle.sudoers > /tmp/sleep-toggle.sudoers
+sudo visudo -cf /tmp/sleep-toggle.sudoers &&
+sudo install -m 0440 -o root -g wheel /tmp/sleep-toggle.sudoers /etc/sudoers.d/sleep-toggle
+rm /tmp/sleep-toggle.sudoers
+```
 
-   ```sh
-   sed "s#APP_PATH#$PWD/Sleep Toggle.app#" launchagent.plist.template > ~/Library/LaunchAgents/io.github.tino-q.sleep-toggle.plist
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.tino-q.sleep-toggle.plist
-   ```
+Any process that runs as your user can use this permission, but only for these two commands.
 
-   The agent only opens the app at login. It does not restart the app after you quit.
+To open a source build at login with a LaunchAgent instead of Login Items:
+
+```sh
+sed "s#APP_PATH#$PWD/Sleep Toggle.app#" launchagent.plist.template > ~/Library/LaunchAgents/io.github.tino-q.sleep-toggle.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/io.github.tino-q.sleep-toggle.plist
+```
 
 ## Uninstall
 
 ```sh
-launchctl bootout gui/$(id -u)/io.github.tino-q.sleep-toggle
-rm ~/Library/LaunchAgents/io.github.tino-q.sleep-toggle.plist
 sudo rm /etc/sudoers.d/sleep-toggle
 sudo pmset -a disablesleep 0
 ```
 
-Then delete this folder.
+Then delete the app. If you used the LaunchAgent, also run `launchctl bootout gui/$(id -u)/io.github.tino-q.sleep-toggle` and delete `~/Library/LaunchAgents/io.github.tino-q.sleep-toggle.plist`.
 
 ## License
 
